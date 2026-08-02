@@ -1,65 +1,23 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, Download, FileText, Users, WalletCards } from "lucide-react";
+import { AppLogo } from "@/components/shared/app-logo";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+const features = [
+  { icon: FileText, title: "Create invoices", text: "Build clear, professional invoices in minutes." },
+  { icon: Download, title: "Download PDF", text: "Export polished A4 documents ready to send." },
+  { icon: Users, title: "Manage customers", text: "Keep customer details organized and close at hand." },
+  { icon: WalletCards, title: "Track payment status", text: "See what is paid, outstanding, or overdue." },
+];
+
+export default function HomePage() {
+  return <main className="min-h-svh bg-background">
+    <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 sm:px-8"><AppLogo /><nav className="flex items-center gap-2" aria-label="Account"><Button variant="ghost" asChild><Link href="/login">Sign in</Link></Button><Button asChild className="hidden sm:inline-flex"><Link href="/register">Create an account</Link></Button></nav></header>
+    <section className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-20 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:py-28">
+      <div><div className="mb-5 inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-sm text-muted-foreground shadow-sm"><CheckCircle2 className="size-4 text-primary" />Simple invoicing for modern businesses</div><h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.04em] sm:text-6xl">Professional invoices, without the busywork.</h1><p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">Create polished invoices, keep customer details organized, and understand what you are owed from one calm workspace.</p><div className="mt-8 flex flex-col gap-3 sm:flex-row"><Button size="lg" asChild><Link href="/register">Create an account <ArrowRight /></Link></Button><Button size="lg" variant="outline" asChild><Link href="/login">Sign in</Link></Button></div></div>
+      <Card className="overflow-hidden border-border/80 shadow-xl shadow-slate-900/5"><CardContent className="p-5 sm:p-8"><div className="rounded-xl border bg-background p-6"><div className="flex items-start justify-between gap-4"><AppLogo /><span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium">INVOICE #0001</span></div><div className="mt-12 grid grid-cols-2 gap-8 text-sm"><div><p className="text-muted-foreground">Billed to</p><p className="mt-2 font-semibold">Northstar Studio</p><p className="text-muted-foreground">hello@example.com</p></div><div className="text-right"><p className="text-muted-foreground">Amount due</p><p className="mt-2 text-2xl font-semibold">$2,480.00</p><p className="text-muted-foreground">Due in 14 days</p></div></div><div className="mt-10 h-2 rounded-full bg-primary/15"><div className="h-full w-2/3 rounded-full bg-primary" /></div></div></CardContent></Card>
+    </section>
+    <section className="border-y bg-card"><div className="mx-auto max-w-7xl px-5 py-16 sm:px-8"><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{features.map(({ icon: Icon, title, text }) => <div key={title} className="rounded-xl border bg-background p-5 shadow-sm"><Icon className="size-5 text-primary" /><h2 className="mt-4 font-semibold">{title}</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{text}</p></div>)}</div></div></section>
+  </main>;
 }

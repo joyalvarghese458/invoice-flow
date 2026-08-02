@@ -1,0 +1,3 @@
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+export function CustomerDetailSection({ title, children }: { title: string; children: React.ReactNode }) { return <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader><CardContent>{children}</CardContent></Card>; }
+export function DetailRow({ label, children }: { label: string; children: React.ReactNode }) { return <div className="grid gap-1 border-b py-3 last:border-0 sm:grid-cols-[160px_1fr]"><dt className="text-sm text-muted-foreground">{label}</dt><dd className="text-sm font-medium wrap-break-word">{children || "—"}</dd></div>; }

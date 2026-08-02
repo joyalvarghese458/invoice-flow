@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# InvoiceFlow
 
-## Getting Started
+InvoiceFlow is a Next.js 16 App Router application for creating invoices, managing customers, and tracking payment status. Phase 2 provides Supabase SSR authentication and the secured PostgreSQL foundation; invoice CRUD is not connected yet.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Node.js 20 or newer
+- A Supabase project
+- Email/password authentication enabled in Supabase
+
+## Local configuration
+
+Copy `.env.example` to `.env.local` and supply the values from **Supabase Dashboard → Project Settings → API**:
+
+```dotenv
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use the project root URL, without `/rest/v1`. The publishable key is browser-safe and RLS is the authorization boundary. Never expose a secret or service-role key through a `NEXT_PUBLIC_` variable.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Run the SQL files in this exact order using **Supabase Dashboard → SQL Editor**, or apply them in filename order with the Supabase CLI:
 
-## Learn More
+1. `supabase/migrations/0001_initial_schema.sql`
+2. `supabase/migrations/0002_row_level_security.sql`
+3. `supabase/migrations/0003_private_storage.sql`
 
-To learn more about Next.js, take a look at the following resources:
+The first migration creates application tables, constraints, indexes, timestamp triggers, automatic user provisioning, and the atomic `reserve_invoice_number()` function. The second enables owner-only RLS. The third creates the private `company-assets` bucket and owner-folder Storage policies.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+New Storage objects must use the authenticated user ID as the first path segment:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```text
+{user-id}/logos/company-logo.png
+{user-id}/signatures/signature.png
+```
 
-## Deploy on Vercel
+## Authentication configuration
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+In **Authentication → URL Configuration**:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Set the Site URL to `http://localhost:3000` for local development.
+- Add `http://localhost:3000/auth/callback` to Redirect URLs.
+- Add the equivalent production callback URL before deployment.
+
+Email confirmation is supported and recommended. Password recovery returns through `/auth/callback?next=/reset-password`. Configure custom SMTP before production; the default Supabase email service is intended only for limited testing.
+
+## Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Validation
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+## Security model
+
+- `@supabase/ssr` stores sessions in cookies.
+- `src/proxy.ts` refreshes tokens and performs optimistic redirects.
+- The protected route-group layout verifies the user against Supabase Auth.
+- Every application table has Row Level Security enabled.
+- Users can access only rows whose owner ID matches `auth.uid()`.
+- Company assets are private and scoped to owner-specific folders.
+- The service-role key is neither required nor used by the application.

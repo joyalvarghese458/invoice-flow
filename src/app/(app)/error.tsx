@@ -1,0 +1,3 @@
+"use client";
+import { CircleAlert } from "lucide-react"; import { Button } from "@/components/ui/button";
+export default function AppError({ unstable_retry }: { error: Error & { digest?: string }; unstable_retry: () => void }){return <div className="flex min-h-[60vh] flex-col items-center justify-center text-center" role="alert"><span className="mb-4 rounded-xl bg-destructive/10 p-3 text-destructive"><CircleAlert className="size-6"/></span><h1 className="text-xl font-semibold">We couldn’t load this page</h1><p className="mt-2 max-w-md text-sm text-muted-foreground">An unexpected error occurred. Try loading this section again.</p><Button className="mt-5" onClick={unstable_retry}>Try again</Button></div>}
