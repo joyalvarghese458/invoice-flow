@@ -1,0 +1,25 @@
+"use client";
+
+import { useState } from "react";
+import { toast } from "sonner";
+import { Download, LogOut, Trash2 } from "lucide-react";
+import { updateDisplayName, changePassword } from "../actions";
+import { logout } from "@/features/auth/actions";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { FormError } from "@/components/shared/form-error";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+
+export function AccountForms({ displayName, email }: { displayName: string; email: string }) {
+  const [busy, setBusy] = useState<string>(); const [errors, setErrors] = useState<Record<string, string[]>>({}); const [confirmation, setConfirmation] = useState("");
+  async function nameSubmit(formData: FormData) { setBusy("name"); const result = await updateDisplayName({ displayName: formData.get("displayName") }); setBusy(undefined); setErrors(result.fieldErrors ?? {}); if (result.success) toast.success(result.message); else toast.error(result.message); }
+  async function passwordSubmit(formData: FormData) { setBusy("password"); const result = await changePassword({ password: formData.get("password"), confirmPassword: formData.get("confirmPassword") }); setBusy(undefined); setErrors(result.fieldErrors ?? {}); if (result.success) toast.success(result.message); else toast.error(result.message); }
+  return <div className="grid gap-6 xl:grid-cols-2">
+    <Card><CardHeader><CardTitle>Profile</CardTitle><CardDescription>This name appears throughout your workspace.</CardDescription></CardHeader><CardContent><form action={nameSubmit} className="space-y-4"><div className="space-y-2"><Label htmlFor="displayName">Display name</Label><Input id="displayName" name="displayName" defaultValue={displayName} aria-describedby="displayName-error" aria-invalid={Boolean(errors.displayName)} /><div id="displayName-error"><FormError message={errors.displayName?.[0]} /></div></div><div className="space-y-2"><Label htmlFor="accountEmail">Email</Label><Input id="accountEmail" value={email} readOnly aria-describedby="email-help" /><p id="email-help" className="text-xs text-muted-foreground">Email changes are not available in this phase.</p></div><Button disabled={busy === "name"}>{busy === "name" ? "Saving…" : "Save profile"}</Button></form></CardContent></Card>
+    <Card><CardHeader><CardTitle>Password</CardTitle><CardDescription>Choose at least 8 characters with a letter and number.</CardDescription></CardHeader><CardContent><form action={passwordSubmit} className="space-y-4"><div className="space-y-2"><Label htmlFor="password">New password</Label><Input id="password" name="password" type="password" autoComplete="new-password" aria-invalid={Boolean(errors.password)} /><FormError message={errors.password?.[0]} /></div><div className="space-y-2"><Label htmlFor="confirmPassword">Confirm password</Label><Input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" aria-invalid={Boolean(errors.confirmPassword)} /><FormError message={errors.confirmPassword?.[0]} /></div><Button disabled={busy === "password"}>{busy === "password" ? "Updating…" : "Update password"}</Button></form></CardContent></Card>
+    <Card><CardHeader><CardTitle>Data backup</CardTitle><CardDescription>Download your account data as versioned JSON. Binary logo and signature files are not included.</CardDescription></CardHeader><CardContent><Button asChild variant="outline"><a href="/api/account/backup" download><Download />Download JSON backup</a></Button></CardContent></Card>
+    <Card><CardHeader><CardTitle>Account access</CardTitle><CardDescription>Sign out, or review the secure deletion-request process.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-3"><form action={logout}><Button variant="outline"><LogOut />Sign out</Button></form><Dialog><DialogTrigger asChild><Button variant="destructive"><Trash2 />Request deletion</Button></DialogTrigger><DialogContent><DialogHeader><DialogTitle>Request account deletion</DialogTitle><DialogDescription>Deletion must be completed by a secure administrative backend and is not immediate. Type <strong>DELETE</strong> to confirm that you want to prepare a request.</DialogDescription></DialogHeader><Label htmlFor="delete-confirmation">Confirmation</Label><Input id="delete-confirmation" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} autoComplete="off" /><DialogFooter showCloseButton><Button variant="destructive" disabled={confirmation !== "DELETE"} onClick={() => toast.info("Deletion request not submitted", { description: "Contact the administrator to complete identity verification and secure deletion." })}>Acknowledge deletion process</Button></DialogFooter></DialogContent></Dialog></CardContent></Card>
+  </div>;
+}

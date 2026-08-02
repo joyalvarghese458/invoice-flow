@@ -102,5 +102,20 @@
   * { @apply border-border outline-ring/50; }
   html { @apply font-sans; }
   body { @apply min-h-svh bg-background text-foreground antialiased; }
-  button, a, input, select, textarea { @apply focus-visible:outline-none; }
+  button, a, input, select, textarea, [tabindex]:not([tabindex="-1"]) { @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { width: 210mm; min-height: 297mm; background: white !important; }
+  body * { visibility: hidden; }
+  .invoice-preview, .invoice-preview article, .invoice-preview article * { visibility: visible; }
+  .invoice-preview { position: absolute; inset: 0; width: 210mm; margin: 0; }
+  .invoice-preview article { width: 210mm; max-width: none; margin: 0; padding: 12mm; box-shadow: none; }
+  .invoice-preview thead { display: table-header-group; }
+  .invoice-preview tr, .invoice-preview section { break-inside: avoid; }
 }
