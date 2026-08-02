@@ -23,3 +23,5 @@ export async function GET() {
   const body = JSON.stringify({ export_version: 1, generated_at: generatedAt, binary_assets_included: false, data: { profile: profile.data, business_profile: business.data, invoice_settings: settings.data, customers: customers.data ?? [], invoices: scrubbedInvoices, invoice_items: items.data ?? [] } }, null, 2);
   return new Response(body, { headers: { ...headers, "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="invoiceflow-backup-${date}.json"` } });
 }
+
+// test
