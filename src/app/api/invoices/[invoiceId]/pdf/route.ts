@@ -5,6 +5,7 @@ import { createInvoicePresentation } from "@/features/invoices/presentation";
 import { InvoicePdfDocument } from "@/features/invoices/pdf/invoice-pdf-document";
 import { createClient } from "@/lib/supabase/server";
 import { logServerError } from "@/lib/server-logger";
+import sharp from "sharp";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -37,6 +38,7 @@ async function assetDataUri(signedUrl: string | null) {
     if (!response.ok) return null;
     const contentType = response.headers.get("content-type")?.split(";")[0];
     if (!contentType?.startsWith("image/")) return null;
-    return `data:${contentType};base64,${Buffer.from(await response.arrayBuffer()).toString("base64")}`;
+    const png = await sharp(Buffer.from(await response.arrayBuffer())).png().toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
   } catch { return null; }
 }
