@@ -16,6 +16,7 @@ const label = "text-[0.72em] font-medium uppercase tracking-[0.18em] text-slate-
 
 export function InvoicePreview({ model, variant, compact = false, nativeImages = false }: Props) {
   const { business: business, template, items, totals } = model;
+  const bankDetails = template.showBankDetails ? formatBankDetails(business.bankDetails).trim() : "";
   const accent = template.primaryColor || "#3157d5";
   const classic = variant === "classic";
   const minimal = variant === "minimal";
@@ -54,7 +55,7 @@ export function InvoicePreview({ model, variant, compact = false, nativeImages =
     {!compact && (model.notes || model.terms) && <div className="mt-10 grid grid-cols-2 gap-8">{model.notes && <TextSection title="Notes" value={model.notes} />}{model.terms && <TextSection title="Terms & conditions" value={model.terms} />}</div>}
 
     <div className={`${compact ? "mt-8 pt-4" : "mt-12 pt-6"} grid grid-cols-2 gap-8 border-t border-slate-200`}>
-      <div>{template.showBankDetails && business.bankDetails && <TextSection title="Bank details" value={formatBankDetails(business.bankDetails)} />}</div>
+      <div>{bankDetails && <TextSection title="Bank details" value={bankDetails} />}</div>
       <div className="justify-self-end text-right">{template.showSignature && <Signature src={model.signatureUrl} compact={compact} native={nativeImages} />}</div>
     </div>
   </article>;
@@ -74,4 +75,4 @@ function BusinessDetails({ business }: { business: InvoicePresentation["business
 function TotalRow({ label: title, value }: { label: string; value: string }) { return <div className="flex justify-between gap-8"><span>{title}</span><span className="text-right tabular-nums">{value}</span></div>; }
 function TextSection({ title, value }: { title: string; value: string }) { return <section className="break-inside-avoid"><h3 className={label}>{title}</h3><p className="mt-2 whitespace-pre-wrap leading-relaxed text-slate-600">{value}</p></section>; }
 function Signature({ src, compact, native }: { src?: string | null; compact: boolean; native: boolean }) { return <section className="w-36"><p className={label}>Authorized signature</p>{src ? <AssetImage src={src} alt="Signature" className={`${compact ? "h-10" : "h-16"} ml-auto mt-2 max-w-36`} native={native} /> : <div className={`${compact ? "mt-6" : "mt-10"} ml-auto w-28 border-b border-slate-400`} />}</section>; }
-function AssetImage({ src, alt, className, native }: { src: string; alt: string; className: string; native: boolean }) { return native ? <img src={src} alt={alt} className={`${className} w-auto object-contain`} /> : <Image src={src} alt={alt} width={180} height={80} className={`${className} w-auto object-contain`} unoptimized />; }
+function AssetImage({ src, alt, className, native }: { src: string; alt: string; className: string; native: boolean }) { return native ? <img src={src} alt={alt} className={`${className} w-auto object-contain`} loading="eager" /> : <Image src={src} alt={alt} width={180} height={80} className={`${className} w-auto object-contain`} unoptimized priority />; }

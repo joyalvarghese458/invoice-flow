@@ -27,12 +27,15 @@ export async function getPaginatedInvoices(params: ReturnType<typeof normalizeIn
 export async function getInvoiceById(id: string) {
   if (!invoiceIdSchema.safeParse(id).success) return null;
   const { supabase, user } = await getAuthenticatedContext();
-  const [{ data, error }, { data: itemData, error: itemError }] = await Promise.all([
+  const [{ data, error }, { data: itemData, error: itemError }, { data: settingsData, error: settingsError }] = await Promise.all([
     supabase.from("invoices").select(columns).eq("id", id).eq("user_id", user.id).maybeSingle(),
     supabase.from("invoice_items").select(itemColumns).eq("invoice_id", id).eq("user_id", user.id).order("position"),
+    supabase.from("invoice_settings").select("show_bank_details").eq("user_id", user.id).single(),
   ]);
-  if (error || itemError) throw new Error(`Unable to load invoice. ${error?.message ?? itemError?.message}`);
-  return data ? mapInvoice(data, (itemData ?? []).map(mapItem)) : null;
+  if (error || itemError || settingsError) throw new Error(`Unable to load invoice. ${error?.message ?? itemError?.message ?? settingsError?.message}`);
+  if (!data) return null;
+  const invoice = mapInvoice(data, (itemData ?? []).map(mapItem));
+  return { ...invoice, templateSnapshot: { ...invoice.templateSnapshot, showBankDetails: settingsData.show_bank_details } };
 }
 export async function getInvoiceAssetUrls(invoice: Invoice) { const { supabase } = await getAuthenticatedContext(); return Promise.all([createAssetSignedUrl(supabase, invoice.businessSnapshot.logoPath), createAssetSignedUrl(supabase, invoice.businessSnapshot.signaturePath)]).then(([logoUrl, signatureUrl]) => ({ logoUrl, signatureUrl })); }
 export async function getInvoiceEditorSetup() {
