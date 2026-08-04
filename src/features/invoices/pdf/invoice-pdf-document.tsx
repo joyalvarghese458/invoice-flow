@@ -10,7 +10,6 @@ const s = StyleSheet.create({
   page: { paddingTop: 38, paddingBottom: 48, paddingHorizontal: 38, fontFamily: "Helvetica", fontSize: 8.5, color: "#172033" },
   rule: { height: 1, marginBottom: 20 }, header: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 },
   logo: { width: 120, height: 55, objectFit: "contain" }, title: { fontSize: 25, fontFamily: "Helvetica-Bold", letterSpacing: 1 }, number: { marginTop: 5, fontSize: 11, fontFamily: "Helvetica-Bold" },
-  status: { marginTop: 7, paddingVertical: 4, paddingHorizontal: 8, fontSize: 8, fontFamily: "Helvetica-Bold", color: "white", alignSelf: "flex-end" },
   columns: { flexDirection: "row", gap: 30, marginBottom: 18 }, column: { flex: 1 }, label: { fontSize: 7, color: "#667085", textTransform: "uppercase", marginBottom: 5, letterSpacing: .7 },
   strong: { fontFamily: "Helvetica-Bold", fontSize: 10, marginBottom: 3 }, line: { lineHeight: 1.45, color: "#475467" }, billTo: { padding: 12, marginBottom: 20 }, summary: { width: 175, padding: 12, textAlign: "right" },
   table: { marginBottom: 18 }, tableHeader: { flexDirection: "row", paddingVertical: 7, borderBottomWidth: 1, fontFamily: "Helvetica-Bold", fontSize: 7 },
@@ -34,9 +33,8 @@ export function InvoicePdfDocument({ model }: { model: InvoicePresentation }) {
   const bankDetails = t.showBankDetails ? formatBankDetails(b.bankDetails).trim() : "";
   const modern = t.templateStyle === "modern"; const classic = t.templateStyle === "classic"; const minimal = t.templateStyle === "minimal";
   const accent = t.primaryColor || "#3157d5";
-  const statusColor = model.status === "CANCELLED" ? "#b42318" : model.status === "PAID" ? "#067647" : accent;
   const logo = model.logoUrl ? <Image style={s.logo} src={model.logoUrl} /> : <View />;
-  const heading = <View style={{ alignItems: t.logoPosition === "center" ? "center" : "flex-end" }}><Text style={[s.title, classic ? { fontFamily: "Times-Bold", letterSpacing: 2 } : {}]}>INVOICE</Text><Text style={[s.number, minimal ? { color: "#172033" } : { color: accent }]}>{model.invoiceNumber}</Text><Text style={[s.status, minimal || classic ? { color: "#667085", backgroundColor: "#ffffff", borderWidth: .5, borderColor: "#d0d5dd" } : { backgroundColor: statusColor }]}>{model.status}</Text></View>;
+  const heading = <View style={{ alignItems: t.logoPosition === "center" ? "center" : "flex-end" }}><Text style={[s.title, classic ? { fontFamily: "Times-Bold", letterSpacing: 2 } : {}]}>INVOICE</Text><Text style={[s.number, minimal ? { color: "#172033" } : { color: accent }]}>{model.invoiceNumber}</Text></View>;
   const centered = t.logoPosition === "center" || classic;
   const logoFirst = t.logoPosition !== "right" || classic;
 
