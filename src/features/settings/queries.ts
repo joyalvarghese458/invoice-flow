@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAssetSignedUrl } from "./storage";
 import type { BankDetails, BusinessProfile, InvoiceSettings } from "./types";
@@ -16,12 +17,12 @@ function parseBankDetails(value: string | null): BankDetails {
   } catch { return { ...emptyBank, bankName: value }; }
 }
 
-export async function getAuthenticatedContext() {
+export const getAuthenticatedContext = cache(async function getAuthenticatedContext() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   return { supabase, user };
-}
+});
 
 export async function getBusinessProfile(): Promise<BusinessProfile> {
   const { supabase, user } = await getAuthenticatedContext();
@@ -39,6 +40,8 @@ export async function getInvoiceSettings(): Promise<InvoiceSettings> {
 }
 
 export async function isBusinessProfileComplete() {
-  const profile = await getBusinessProfile();
-  return Boolean(profile.businessName.trim() && profile.addressLine1 && profile.city && profile.country && profile.email);
+  const { supabase, user } = await getAuthenticatedContext();
+  const { data, error } = await supabase.from("business_profiles").select("business_name,address_line_1,city,country,email").eq("user_id", user.id).single();
+  if (error) throw new Error(`Unable to check business profile. ${error.message}`);
+  return Boolean(data.business_name?.trim() && data.address_line_1 && data.city && data.country && data.email);
 }
