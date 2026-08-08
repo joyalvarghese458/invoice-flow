@@ -124,6 +124,14 @@
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
+/* Mobile is the primary workspace: prevent iOS zoom and keep native controls tappable. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px; }
+  main select, main input[type="date"] { min-height: 2.75rem; }
+  main .sticky.top-3 { top: 5rem; }
+  [data-slot="dialog-content"] { max-height: calc(100svh - 1rem); overflow-y: auto; }
+}
+
 @media print {
   @page { size: A4; margin: 0; }
   html, body { width: 210mm; min-height: 297mm; background: white !important; }
