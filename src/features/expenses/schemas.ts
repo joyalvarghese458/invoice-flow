@@ -11,3 +11,5 @@ export const expenseSchema = z.object({
 export const teamMemberSchema = z.object({ name: z.string().trim().min(1, "Name is required").max(100) });
 export const expenseIdSchema = z.string().uuid();
 export type ExpenseInput = z.input<typeof expenseSchema>;
+export const splitExpenseSchema = z.object({ expenseId: z.string().uuid("Select an expense"), allocations: z.array(z.object({ teamMemberId: z.string().uuid("Select a team member"), amount })).min(1, "Select at least one team member") }).superRefine((value, ctx) => { if (new Set(value.allocations.map((item) => item.teamMemberId)).size !== value.allocations.length) ctx.addIssue({ code: "custom", path: ["allocations"], message: "Each team member can only be selected once" }); });
+export type SplitExpenseInput = z.input<typeof splitExpenseSchema>;

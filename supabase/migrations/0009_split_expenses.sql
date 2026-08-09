@@ -1,0 +1,17 @@
+begin;
+create table public.split_expenses (id uuid primary key default gen_random_uuid(), user_id uuid not null references public.profiles(id) on delete cascade, expense_id uuid not null unique references public.expenses(id) on delete cascade, description text not null check (length(trim(description)) > 0), currency text not null check (currency ~ '^[A-Z]{3}$'), amount_minor bigint not null check (amount_minor > 0), expense_date date not null, created_at timestamptz not null default now(), updated_at timestamptz not null default now());
+create table public.split_expense_allocations (id uuid primary key default gen_random_uuid(), split_expense_id uuid not null references public.split_expenses(id) on delete cascade, user_id uuid not null references public.profiles(id) on delete cascade, team_member_id uuid not null, amount_minor bigint not null check (amount_minor > 0), created_at timestamptz not null default now(), unique (split_expense_id, team_member_id), foreign key (team_member_id, user_id) references public.team_members(id, user_id) on delete restrict);
+create index split_expenses_user_date_idx on public.split_expenses(user_id, expense_date desc, id);
+create index split_allocations_expense_idx on public.split_expense_allocations(split_expense_id);
+create trigger split_expenses_updated_at before update on public.split_expenses for each row execute function public.set_updated_at();
+alter table public.split_expenses enable row level security;
+alter table public.split_expense_allocations enable row level security;
+create policy "split_expenses_select_own" on public.split_expenses for select to authenticated using (user_id = (select auth.uid()));
+create policy "split_expenses_insert_own" on public.split_expenses for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.expenses where expenses.id = expense_id and expenses.user_id = (select auth.uid())));
+create policy "split_expenses_update_own" on public.split_expenses for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "split_expenses_delete_own" on public.split_expenses for delete to authenticated using (user_id = (select auth.uid()));
+create policy "split_allocations_select_own" on public.split_expense_allocations for select to authenticated using (user_id = (select auth.uid()));
+create policy "split_allocations_insert_own" on public.split_expense_allocations for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.split_expenses where split_expenses.id = split_expense_id and split_expenses.user_id = (select auth.uid())) and exists (select 1 from public.team_members where team_members.id = team_member_id and team_members.user_id = (select auth.uid())));
+create policy "split_allocations_delete_own" on public.split_expense_allocations for delete to authenticated using (user_id = (select auth.uid()));
+grant select, insert, update, delete on table public.split_expenses, public.split_expense_allocations to authenticated;
+commit;

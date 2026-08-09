@@ -1,6 +1,6 @@
 import "server-only";
 import { getAuthenticatedContext } from "@/features/settings/queries";
-import type { Expense, ExpenseParams, TeamMember } from "./types";
+import type { Expense, ExpenseParams, SplitExpense, TeamMember } from "./types";
 
 export const EXPENSE_PAGE_SIZE = 10;
 const mapExpense = (row: Record<string, unknown>): Expense => ({ id: row.id as string, teamMemberId: row.team_member_id as string, teamMemberName: ((row.team_members as { name?: string } | null)?.name ?? "Unknown"), description: row.description as string, currency: row.currency as string, amountMinor: String(row.amount_minor), expenseDate: row.expense_date as string, createdAt: row.created_at as string, updatedAt: row.updated_at as string });
@@ -20,3 +20,10 @@ export async function getExpenses(params: ExpenseParams) {
   const grouped = new Map<string, bigint>(); for (const row of totalsResult.data ?? []) grouped.set(row.currency, (grouped.get(row.currency) ?? 0n) + BigInt(row.amount_minor));
   return { expenses: (data ?? []).map((row) => mapExpense(row as unknown as Record<string, unknown>)), count: count ?? 0, pageCount: Math.max(1, Math.ceil((count ?? 0) / EXPENSE_PAGE_SIZE)), totals: [...grouped].sort(([a], [b]) => a.localeCompare(b)).map(([currency, minor]) => ({ currency, minor: minor.toString() })) };
 }
+export async function getSplitExpenses(): Promise<SplitExpense[]> {
+  const { supabase, user } = await getAuthenticatedContext();
+  const { data, error } = await supabase.from("split_expenses").select("id,expense_id,description,currency,amount_minor,expense_date,split_expense_allocations(team_member_id,amount_minor,team_members(name))").eq("user_id", user.id).order("expense_date", { ascending: false }).order("id");
+  if (error) throw new Error(`Unable to load split expenses. ${error.message}`);
+  return (data ?? []).map((item) => ({ id: item.id, expenseId: item.expense_id, description: item.description, currency: item.currency, amountMinor: String(item.amount_minor), expenseDate: item.expense_date, allocations: ((item.split_expense_allocations ?? []) as unknown as Array<{ team_member_id: string; amount_minor: string; team_members: { name?: string } | null }>).map((part) => ({ teamMemberId: part.team_member_id, teamMemberName: part.team_members?.name ?? "Unknown", amountMinor: String(part.amount_minor) })) }));
+}
+export async function getSplittableExpenses(): Promise<Expense[]> { const { supabase, user } = await getAuthenticatedContext(); const { data: splitRows, error: splitError } = await supabase.from("split_expenses").select("expense_id").eq("user_id", user.id); if (splitError) throw new Error(`Unable to load split expenses. ${splitError.message}`); let query = supabase.from("expenses").select("id,team_member_id,description,currency,amount_minor,expense_date,created_at,updated_at,team_members!inner(name)").eq("user_id", user.id).order("expense_date", { ascending: false }).order("id"); const used = (splitRows ?? []).map((row) => row.expense_id); if (used.length) query = query.not("id", "in", `(${used.join(",")})`); const { data, error } = await query; if (error) throw new Error(`Unable to load expenses available for splitting. ${error.message}`); return (data ?? []).map((item) => mapExpense(item as unknown as Record<string, unknown>)); }
