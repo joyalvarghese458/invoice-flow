@@ -1,2 +1,2 @@
-import { Skeleton } from "@/components/ui/skeleton";
-export default function AuthLoading(){return <div className="w-full space-y-5" role="status"><Skeleton className="h-9 w-56"/><Skeleton className="h-5 w-72 max-w-full"/><div className="pt-4"><Skeleton className="mb-2 h-4 w-16"/><Skeleton className="h-10 w-full"/></div><div><Skeleton className="mb-2 h-4 w-20"/><Skeleton className="h-10 w-full"/></div><Skeleton className="h-10 w-full"/><span className="sr-only">Loading…</span></div>}
+import { CenteredLoader } from "@/components/shared/centered-loader";
+export default function AuthLoading(){return <CenteredLoader label="Loading…" className="min-h-80" />}

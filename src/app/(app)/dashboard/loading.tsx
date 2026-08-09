@@ -1,2 +1,2 @@
-import { Skeleton } from "@/components/ui/skeleton";
-export default function DashboardLoading() { return <div className="space-y-7" role="status" aria-label="Loading dashboard"><div className="space-y-2"><Skeleton className="h-9 w-52"/><Skeleton className="h-4 w-96 max-w-full"/></div><Skeleton className="h-20 rounded-xl"/><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}</div><div className="grid gap-6 xl:grid-cols-3"><Skeleton className="h-96 rounded-xl xl:col-span-2"/><Skeleton className="h-96 rounded-xl"/></div><span className="sr-only">Loading dashboard…</span></div>; }
+import { CenteredLoader } from "@/components/shared/centered-loader";
+export default function DashboardLoading() { return <CenteredLoader label="Loading dashboard…" />; }
