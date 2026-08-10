@@ -1,3 +1,4 @@
-import type { Metadata } from "next"; import Link from "next/link"; import { ArrowLeft } from "lucide-react"; import { AuthForm } from "@/components/auth/auth-form";
+import type { Metadata } from "next";
+import { AuthPanel } from "@/components/auth/auth-form";
 export const metadata: Metadata = { title: "Forgot password" };
-export default function ForgotPage(){return <div className="w-full"><Link href="/login" className="mb-7 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" />Back to sign in</Link><h1 className="text-3xl font-semibold tracking-tight">Reset your password</h1><p className="mt-2 text-muted-foreground">Enter your email and we’ll send reset instructions.</p><div className="mt-8"><AuthForm mode="forgot" /></div></div>}
+export default function ForgotPage() { return <AuthPanel initialMode="forgot" />; }

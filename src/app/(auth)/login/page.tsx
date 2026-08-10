@@ -1,3 +1,4 @@
-import type { Metadata } from "next"; import Link from "next/link"; import { AuthForm } from "@/components/auth/auth-form";
+import type { Metadata } from "next";
+import { AuthPanel } from "@/components/auth/auth-form";
 export const metadata: Metadata = { title: "Sign in" };
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }){const params=await searchParams;return <div className="w-full"><h1 className="text-3xl font-semibold tracking-tight">Welcome back</h1><p className="mt-2 text-muted-foreground">Sign in to continue to your workspace.</p>{params.error && <p role="alert" className="mt-5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{params.error}</p>}<div className="mt-8"><AuthForm mode="login" nextPath={params.next} /></div><p className="mt-6 text-center text-sm text-muted-foreground">New to InvoiceFlow? <Link href="/register" className="font-medium text-primary hover:underline">Create an account</Link></p></div>}
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) { const params = await searchParams; return <AuthPanel initialMode="login" nextPath={params.next} routeError={params.error} />; }

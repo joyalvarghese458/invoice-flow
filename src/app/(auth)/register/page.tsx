@@ -1,3 +1,4 @@
-import type { Metadata } from "next"; import Link from "next/link"; import { AuthForm } from "@/components/auth/auth-form";
+import type { Metadata } from "next";
+import { AuthPanel } from "@/components/auth/auth-form";
 export const metadata: Metadata = { title: "Create an account" };
-export default function RegisterPage(){return <div className="w-full"><h1 className="text-3xl font-semibold tracking-tight">Create your account</h1><p className="mt-2 text-muted-foreground">Start building professional invoices in minutes.</p><div className="mt-8"><AuthForm mode="register" /></div><p className="mt-6 text-center text-sm text-muted-foreground">Already have an account? <Link href="/login" className="font-medium text-primary hover:underline">Sign in</Link></p></div>}
+export default function RegisterPage() { return <AuthPanel initialMode="register" />; }

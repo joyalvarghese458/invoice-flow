@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/env";
 
-const protectedPrefixes = ["/dashboard", "/invoices", "/customers", "/settings"];
+const protectedPrefixes = ["/dashboard", "/invoices", "/customers", "/reports", "/expenses", "/settings"];
 const guestRoutes = ["/login", "/register", "/forgot-password"];
 
 export async function updateSession(request: NextRequest) {
