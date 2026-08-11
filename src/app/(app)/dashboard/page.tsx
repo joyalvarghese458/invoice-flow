@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { AlertCircle, CircleDollarSign, Clock3, FilePlus2, FileText, Receipt, ReceiptText, TrendingUp, Users } from "lucide-react";
@@ -18,7 +19,10 @@ import { getDashboardExpenseSummary } from "@/features/expenses/queries";
 const InvoiceTrendChart = dynamic(() => import("@/features/reports/components/invoice-trend-chart").then((module) => module.InvoiceTrendChart), { loading: () => <div className="h-72 animate-pulse rounded-lg bg-muted" role="status"><span className="sr-only">Loading chart</span></div> });
 
 export const metadata: Metadata = { title: "Dashboard" };
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+export default function DashboardPage({ searchParams }: { searchParams: SearchParams }) { return <div className="space-y-7"><PageHeader title="Dashboard" description="Revenue, outstanding balances, and invoice activity without mixing currencies." action={<Button asChild><Link href="/invoices/new"><FilePlus2 />Create invoice</Link></Button>} /><Suspense fallback={<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading dashboard metrics">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-32 animate-pulse rounded-xl bg-muted" />)}</div>}><DashboardContent searchParams={searchParams} /></Suspense></div>; }
+
+async function DashboardContent({ searchParams }: { searchParams: SearchParams }) {
   const dates = normalizeDateRange(await searchParams);
   const [complete, report, expenses] = await Promise.all([isBusinessProfileComplete(), getDashboardReport(dates.from, dates.to), getDashboardExpenseSummary(dates.from, dates.to)]);
   const amounts = (key: "totalInvoicedMinor" | "paidMinor" | "outstandingMinor" | "overdueMinor") => report.currencyTotals.filter((item) => BigInt(item[key]) !== 0n).map((item) => ({ currency: item.currency, minor: item[key] }));
@@ -26,7 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const netCashFlow = dashboardCurrencies.map((currency) => { const paid = BigInt(report.currencyTotals.find((item) => item.currency === currency)?.paidMinor ?? "0"); const spent = BigInt(expenses.totals.find((item) => item.currency === currency)?.minor ?? "0"); return { currency, minor: (paid - spent).toString() }; }).filter((item) => BigInt(item.minor) !== 0n);
   const reportParams = { ...dates, status: "all" as const, customer: null, currency: null, page: 1 };
   const reportsHref = `/reports?${reportSearchParams(reportParams)}`;
-  return <div className="space-y-7"><PageHeader title="Dashboard" description="Revenue, outstanding balances, and invoice activity without mixing currencies." action={<Button asChild><Link href="/invoices/new"><FilePlus2 />Create invoice</Link></Button>} />
+  return <div className="space-y-7">
     {!complete && <div role="status" className="flex flex-col gap-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100"><div className="flex items-start gap-3"><AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden="true"/><div><p className="font-medium">Complete your business profile before creating your first invoice.</p><p className="mt-1 text-sm opacity-80">Add your company name, address, country, and contact email.</p></div></div><Button asChild variant="outline" className="shrink-0 bg-background"><Link href="/settings/business">Complete Profile</Link></Button></div>}
     <Card><CardContent className="p-4"><DateRangeFilter value={dates} /></CardContent></Card>
     {dashboardCurrencies.length > 1 && <p className="rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">Multiple currencies are shown separately. No exchange-rate conversion is applied.</p>}

@@ -31,6 +31,7 @@
 
 # debug
 npm-debug.log*
+.next-start.*.log
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*

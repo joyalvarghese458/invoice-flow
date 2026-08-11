@@ -1,0 +1,7 @@
+import { WalletCards } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency } from "@/lib/money";
+
+export function ExpenseTotals({ totals }: { totals: Array<{ currency: string; minor: string }> }) {
+  return <>{totals.length > 1 && <p className="rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">Totals contain multiple currencies and are intentionally shown separately. No conversion is applied.</p>}<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{totals.map((total) => <Card key={total.currency} className="relative overflow-hidden border-0 bg-gradient-to-br from-card via-card to-primary/5 shadow-sm ring-1 ring-foreground/10 transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-md"><div className="absolute inset-y-0 left-0 w-1 bg-primary" /><CardHeader className="flex-row items-center justify-between gap-3 pb-2"><CardTitle className="text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Total expenses · {total.currency}</CardTitle><span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><WalletCards className="size-4" /></span></CardHeader><CardContent className="text-2xl font-bold tracking-tight tabular-nums">{formatCurrency(BigInt(total.minor), total.currency)}</CardContent></Card>)}</div></>;
+}

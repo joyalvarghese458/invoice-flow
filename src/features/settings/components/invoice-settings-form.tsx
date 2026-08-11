@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Save } from "lucide-react";
@@ -14,8 +15,9 @@ import { updateInvoiceSettings } from "../actions";
 import { invoiceSettingsSchema, type InvoiceSettingsInput } from "../schemas";
 import type { BusinessProfile, InvoiceSettings } from "../types";
 import { FormField } from "./form-field";
-import { InvoicePreview } from "./invoice-preview";
 import { currencyOptions } from "@/lib/currencies";
+
+const InvoicePreview = dynamic(() => import("./invoice-preview").then((module) => module.InvoicePreview), { loading: () => <div className="aspect-[3/4] animate-pulse rounded-lg bg-muted" aria-label="Loading invoice preview" /> });
 
 export function InvoiceSettingsForm({ business, settings }: { business: BusinessProfile; settings: InvoiceSettings }) {
   const form = useForm<InvoiceSettingsInput>({ resolver: zodResolver(invoiceSettingsSchema), defaultValues: settings }); const { register, control, handleSubmit, reset, setError, formState: { errors, isDirty, isSubmitting } } = form; const watched = useWatch({ control }) as InvoiceSettings;

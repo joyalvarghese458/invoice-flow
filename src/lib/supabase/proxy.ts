@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/env";
 
@@ -7,17 +7,28 @@ const guestRoutes = ["/login", "/register", "/forgot-password"];
 
 export async function updateSession(request: NextRequest) {
   const { url, publishableKey } = getSupabaseConfig();
-  let response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete("x-verified-supabase-user");
+  const nextResponse = () => NextResponse.next({ request: { headers: requestHeaders } });
+  const pendingCookies: Array<{ name: string; value: string; options: CookieOptions }> = [];
+  let response = nextResponse();
   const supabase = createServerClient(url, publishableKey, { cookies: {
     getAll: () => request.cookies.getAll(),
     setAll(cookiesToSet) {
+      pendingCookies.push(...cookiesToSet);
       cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-      response = NextResponse.next({ request });
+      response = nextResponse();
       cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
     },
   } });
   const { data, error } = await supabase.auth.getClaims();
-  const authenticated = Boolean(data?.claims) && !error;
+  const claims = data?.claims;
+  const authenticated = Boolean(claims) && !error;
+  if (authenticated && claims?.sub) {
+    requestHeaders.set("x-verified-supabase-user", encodeURIComponent(JSON.stringify({ id: claims.sub, email: claims.email, user_metadata: claims.user_metadata ?? {} })));
+    response = nextResponse();
+    pendingCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+  }
   const path = request.nextUrl.pathname;
   if (!authenticated && protectedPrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
     const loginUrl = request.nextUrl.clone(); loginUrl.pathname = "/login"; loginUrl.searchParams.set("next", `${path}${request.nextUrl.search}`); return NextResponse.redirect(loginUrl);
