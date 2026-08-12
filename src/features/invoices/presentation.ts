@@ -46,6 +46,12 @@ export function formatAddress(value: { addressLine1: string | null; addressLine2
   return [value.addressLine1, value.addressLine2, value.city, value.state, value.postalCode, value.country].filter(Boolean).join(", ");
 }
 
+export function formatPostalAddressLines(value: { addressLine1: string | null; addressLine2: string | null; city: string | null; state: string | null; postalCode: string | null; country: string | null }) {
+  const locality = [value.city, value.state].filter(Boolean).join(", ");
+  const localityWithPostalCode = [locality, value.postalCode].filter(Boolean).join(" ");
+  return [value.addressLine1, value.addressLine2, localityWithPostalCode, value.country].filter((line): line is string => Boolean(line?.trim()));
+}
+
 export function formatBankDetails(value: string | null) {
   if (!value) return "";
   try { return Object.values(JSON.parse(value) as Record<string, string | null>).filter(Boolean).join("\n"); }

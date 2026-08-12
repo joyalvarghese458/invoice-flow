@@ -27,6 +27,22 @@ test("owned PDF has safe headers and valid bytes; bad IDs fail safely", async ({
   expect((await page.request.get("/api/invoices/00000000-0000-4000-8000-000000000000/pdf")).status()).toBe(404);
 });
 
+test("owned address label PDF has safe headers and valid bytes", async ({ page }) => {
+  const user = userFromEnv("A"); test.skip(!user, "E2E User A credentials are required"); await login(page, user!);
+  const customer = await createCustomer(page);
+  const invoice = await createDraftInvoice(page, customer.name);
+  const response = await page.request.get(`/api/invoices/${invoice.id}/label`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("application/pdf");
+  expect(response.headers()["content-disposition"]).toContain(`${invoice.invoiceNumber}-address-label.pdf`);
+  expect(response.headers()["cache-control"]).toContain("private");
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  const bytes = await response.body();
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(bytes.length).toBeGreaterThan(1_000);
+  expect((await page.request.get("/api/invoices/not-a-uuid/label")).status()).toBe(404);
+});
+
 test("reports filters, CSV metadata, formula neutralization, and private backup", async ({ page }) => {
   const user = userFromEnv("A"); test.skip(!user, "E2E User A credentials are required"); await login(page, user!);
   const customer = await createCustomer(page, "=E2E-FORMULA");
