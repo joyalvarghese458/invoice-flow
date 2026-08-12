@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarDays, CheckCircle2, Filter, LockKeyhole, MoreHorizontal, Pencil, Plus, Receipt, Split, Trash2, Users } from "lucide-react";
@@ -28,8 +28,8 @@ import { ExpenseEditorDialog } from "./expense-editor-dialog";
 
 export function ExpensesScreen({ data, splitExpenses, splittableExpenses, members, currencies, params, defaultCurrency, totals }: { data: { expenses: Expense[]; count: number; pageCount: number; totals: Array<{ currency: string; minor: string }> }; splitExpenses: SplitExpense[]; splittableExpenses: Expense[]; members: TeamMember[]; currencies: string[]; params: ExpenseParams; defaultCurrency: string; totals: React.ReactNode }) {
   const [selected, setSelected] = useState<Expense | null | undefined>(undefined); const [splitMode, setSplitMode] = useState(false); const router = useRouter(); const open = selected !== undefined;
-  const close = () => setSelected(undefined); const saved = () => { close(); router.refresh(); };
-  const beginAdd = (asSplit = false) => { setSplitMode(asSplit); setSelected(null); };
+  const close = useCallback(() => setSelected(undefined), []); const saved = useCallback(() => { close(); router.refresh(); }, [close, router]);
+  const beginAdd = useCallback((asSplit = false) => { setSplitMode(asSplit); setSelected(null); }, []);
   const form = splitMode && !selected ? <SplitExpenseForm expenses={splittableExpenses} members={members} onCancel={close} onSaved={saved} onRegularMode={() => setSplitMode(false)} /> : <ExpenseForm key={selected?.id ?? "new"} expense={selected ?? undefined} initialMembers={members} defaultCurrency={defaultCurrency} onCancel={close} onSaved={saved} onSplitMode={() => setSplitMode(true)} />;
   return <div className="space-y-7"><PageHeader title="Expenses" description="Track and allocate money going out of your business." action={<Button className="shadow-sm" onClick={() => beginAdd(false)}><Plus />Add expense</Button>} /><Tabs defaultValue="expenses" className="gap-6"><TabsList variant="line" className="h-12 w-full justify-start gap-6 border-b border-border p-0"><TabsTrigger value="expenses" className="h-12 flex-none rounded-none px-0 text-sm font-medium after:bottom-0 after:h-0.5 after:bg-primary data-active:text-primary"><Receipt />Expenses<span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground tabular-nums data-[state=active]:bg-primary/10">{data.count}</span></TabsTrigger><TabsTrigger value="split" className="h-12 flex-none rounded-none px-0 text-sm font-medium after:bottom-0 after:h-0.5 after:bg-primary data-active:text-primary"><Split />Split expenses<span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground tabular-nums">{splitExpenses.length}</span></TabsTrigger></TabsList><TabsContent value="expenses" className="space-y-7"><ExpenseFilters params={params} members={members} currencies={[...new Set([defaultCurrency, ...currencies])].sort()} />
     {totals}

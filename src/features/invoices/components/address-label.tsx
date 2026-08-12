@@ -6,7 +6,7 @@ export function AddressLabel({ model }: { model: InvoicePresentation }) {
   const { business, customer } = model;
   return <article className="address-label mx-auto flex flex-col overflow-hidden border-2 border-slate-900 bg-white text-slate-900">
     <header className="flex min-h-24 items-center justify-between gap-5 border-b-2 border-slate-900 p-5">
-      <div>{model.logoUrl ? <img src={model.logoUrl} alt={business.businessName} className="max-h-14 max-w-36 object-contain" /> : <b className="text-xl">{business.businessName}</b>}</div>
+      <div>{model.logoUrl ? <img src={model.logoUrl} alt={business.businessName} width={144} height={56} decoding="async" className="max-h-14 max-w-36 object-contain" /> : <b className="text-xl">{business.businessName}</b>}</div>
       <div className="text-right"><h1 className="text-2xl font-bold tracking-widest">SHIP TO</h1><p className="text-sm text-slate-600">{model.invoiceNumber} · {model.issueDate}</p></div>
     </header>
     <HtmlAddress label="FROM" name={business.businessName} addressLines={formatPostalAddressLines(business)} email={business.email} phone={business.phone} />

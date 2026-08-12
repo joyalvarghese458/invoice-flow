@@ -54,6 +54,25 @@
   animation: route-progress 1.15s ease-in-out infinite;
 }
 
+:where(
+  [data-slot="dialog-overlay"], [data-slot="dialog-content"],
+  [data-slot="alert-dialog-overlay"], [data-slot="alert-dialog-content"],
+  [data-slot="sheet-overlay"], [data-slot="sheet-content"],
+  [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"],
+  [data-slot="popover-content"], [data-slot="select-content"]
+) {
+  animation-duration: 200ms;
+  animation-timing-function: ease-out;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+
+[data-slot="select-content"]:is([data-open], [data-state="open"]) {
+  animation-name: enter !important;
+}
+
+.cn-toast { transition-duration: 200ms !important; }
+
 :root {
   --radius: 0.75rem;
   --background: oklch(0.975 0.004 255);
@@ -92,7 +111,7 @@
   --popover: oklch(0.205 0.02 260);
   --popover-foreground: oklch(0.96 0.006 255);
   --primary: oklch(0.67 0.16 261);
-  --primary-foreground: oklch(0.99 0 0);
+  --primary-foreground: oklch(0.16 0.018 260);
   --secondary: oklch(0.26 0.025 260);
   --secondary-foreground: oklch(0.95 0.006 255);
   --muted: oklch(0.25 0.02 260);

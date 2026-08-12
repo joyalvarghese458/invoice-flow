@@ -35,7 +35,11 @@ async function assetDataUri(signedUrl: string | null) {
   try {
     const response = await fetch(signedUrl, { cache: "no-store" });
     if (!response.ok || !response.headers.get("content-type")?.startsWith("image/")) return null;
-    const png = await sharp(Buffer.from(await response.arrayBuffer())).png().toBuffer();
+    const contentLength = Number(response.headers.get("content-length") ?? 0);
+    if (contentLength > 5 * 1024 * 1024) return null;
+    const source = Buffer.from(await response.arrayBuffer());
+    if (source.length > 5 * 1024 * 1024) return null;
+    const png = await sharp(source, { limitInputPixels: 25_000_000 }).png().toBuffer();
     return `data:image/png;base64,${png.toString("base64")}`;
   } catch { return null; }
 }

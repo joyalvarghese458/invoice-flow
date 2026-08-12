@@ -107,6 +107,8 @@ Do not configure a service-role key in Vercel for this application. The publisha
 - Apply migrations `0001` through `0006` in order and verify the migration history.
 - Keep email confirmation enabled if confirmed accounts are desired.
 - Configure custom SMTP for reliable production confirmation and password-recovery email.
+- In Authentication password security, require at least eight characters containing a letter and a number so direct Auth API calls match the application rule.
+- Review Supabase Auth rate limits before launch, with explicit limits for password sign-in, sign-up, password recovery, and token refresh; the browser cooldown is usability feedback, not a security control.
 - Confirm the `company-assets` bucket is private and its owner-folder policies remain active.
 - Test every application table and Storage policy with two separate users; one user's IDs and asset paths must remain unavailable to the other.
 
@@ -114,6 +116,7 @@ Do not configure a service-role key in Vercel for this application. The publisha
 
 - [ ] Desired email confirmation behavior is enabled.
 - [ ] Custom SMTP is configured.
+- [ ] Hosted Auth password policy and rate limits match the requirements above.
 - [ ] All six database migrations are applied.
 - [ ] RLS is tested with two users.
 - [ ] Private Storage and owner-folder policies are verified.
@@ -154,7 +157,7 @@ Apply migrations in strict order: `0001`, `0002`, `0003`, `0004`, `0005`, then `
 - Monitor `/api/health` from an external HTTPS uptime check. It intentionally performs no database query and exposes no environment or Supabase details.
 - Server failures use stable codes and explicitly selected metadata. Do not log credentials, cookies, tokens, keys, signed URLs, customer notes, bank details, or invoice snapshots.
 - Global headers deny framing, MIME sniffing, sensitive browser capabilities, and unsafe referrer leakage. HSTS is emitted only in production.
-- A full script/style CSP is deferred. Next.js requires a tested nonce-based dynamic-rendering strategy; imposing one during this phase without preview verification risks breaking framework scripts and styles. The current CSP safely enforces `frame-ancestors`, `base-uri`, and `object-src`.
+- The CSP restricts scripts, styles, connections, fonts, images, forms, frames, base URLs, and object embeds. Preview-test authentication, signed images, and framework hydration after changing any allowed origin.
 - Configure Vercel function-error and uptime alerts before launch, and retain only the minimum logs needed for diagnosis.
 
 ## Security model

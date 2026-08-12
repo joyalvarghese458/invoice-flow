@@ -5,6 +5,7 @@ import { deleteCompanyAsset, createAssetSignedUrl, uploadCompanyAsset } from "./
 import { getAuthenticatedContext } from "./queries";
 import type { ActionResult, AssetActionResult, AssetKind } from "./types";
 import { logServerError } from "@/lib/server-logger";
+import sharp from "sharp";
 
 const errorResult = (message: string): ActionResult => ({ success: false, message });
 const loggedError = (code: string, error: unknown, message: string) => { logServerError(code, error); return errorResult(message); };
@@ -34,9 +35,13 @@ export async function updateInvoiceSettings(input: unknown): Promise<ActionResul
 }
 
 export async function uploadAsset(kind: AssetKind, formData: FormData): Promise<AssetActionResult> {
+  if (kind !== "logo" && kind !== "signature") return { success: false, message: "Invalid asset type." };
   const parsed = imageFileSchema.safeParse(formData.get("file"));
   if (!parsed.success) return { success: false, message: parsed.error.issues[0]?.message ?? "Invalid image" };
   try {
+    const metadata = await sharp(Buffer.from(await parsed.data.arrayBuffer()), { limitInputPixels: 25_000_000 }).metadata();
+    if (!metadata.width || !metadata.height || !["png", "jpeg", "webp"].includes(metadata.format ?? "")) return { success: false, message: "The uploaded file is not a valid PNG, JPEG, or WebP image." };
+    if (metadata.width > 5000 || metadata.height > 5000) return { success: false, message: "Image dimensions must be 5000 × 5000 pixels or smaller." };
     const { supabase, user } = await getAuthenticatedContext(); const column = kind === "logo" ? "logo_path" : "signature_path";
     const { data, error: readError } = await supabase.from("business_profiles").select(column).eq("user_id", user.id).single();
     if (readError) return loggedError("ASSET_READ_FAILED", readError, `Unable to read current ${kind}.`);

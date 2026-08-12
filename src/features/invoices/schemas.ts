@@ -15,6 +15,7 @@ export const invoiceItemSchema = z.object({
   discountValue: decimal("Discount"),
 }).superRefine((item, ctx) => {
   if (item.discountType === "percentage" && Number(item.discountValue) > 100) ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Percentage discount cannot exceed 100" });
+  if (item.discountType === "fixed" && Number(item.discountValue) > Number(item.quantity) * Number(item.unitPrice)) ctx.addIssue({ code: "custom", path: ["discountValue"], message: "Fixed discount cannot exceed the line subtotal" });
 });
 
 export const invoiceSchema = z.object({

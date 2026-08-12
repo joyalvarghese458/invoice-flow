@@ -24,13 +24,13 @@ export async function getExpenses(params: ExpenseParams) {
   const count = listResult.count ?? 0;
   return { expenses: (listResult.data ?? []).map((row) => mapExpense(row as unknown as Record<string, unknown>)), count, pageCount: Math.max(1, Math.ceil(count / EXPENSE_PAGE_SIZE)), totals: ((totalsResult.data ?? []) as ExpenseTotalRow[]).map((row) => ({ currency: row.currency, minor: String(row.total_minor) })) };
 }
-export async function getSplitExpenses(): Promise<SplitExpense[]> {
+export async function getSplitExpenses(from: string, to: string): Promise<SplitExpense[]> {
   const { supabase, user } = await getAuthenticatedContext();
   const baseSelect = "id,expense_id,description,currency,amount_minor,expense_date,expenses!inner(team_member_id,team_members(name))";
   let supportsPaidStatus = true;
-  const paidResult = await supabase.from("split_expenses").select(`${baseSelect},split_expense_allocations(team_member_id,amount_minor,paid_amount_minor,team_members(name))`).eq("user_id", user.id).order("expense_date", { ascending: false }).order("id");
+  const paidResult = await supabase.from("split_expenses").select(`${baseSelect},split_expense_allocations(team_member_id,amount_minor,paid_amount_minor,team_members(name))`).eq("user_id", user.id).gte("expense_date", from).lte("expense_date", to).order("expense_date", { ascending: false }).order("id");
   let data = paidResult.data as unknown as Array<Record<string, unknown>> | null; let error = paidResult.error;
-  if (error?.message.includes("paid")) { supportsPaidStatus = false; const legacyResult = await supabase.from("split_expenses").select(`${baseSelect},split_expense_allocations(team_member_id,amount_minor,team_members(name))`).eq("user_id", user.id).order("expense_date", { ascending: false }).order("id"); data = legacyResult.data as unknown as Array<Record<string, unknown>> | null; error = legacyResult.error; }
+  if (error?.message.includes("paid")) { supportsPaidStatus = false; const legacyResult = await supabase.from("split_expenses").select(`${baseSelect},split_expense_allocations(team_member_id,amount_minor,team_members(name))`).eq("user_id", user.id).gte("expense_date", from).lte("expense_date", to).order("expense_date", { ascending: false }).order("id"); data = legacyResult.data as unknown as Array<Record<string, unknown>> | null; error = legacyResult.error; }
   if (error) throw new Error(`Unable to load split expenses. ${error.message}`);
   return (data ?? []).map((item) => { const source = item.expenses as unknown as { team_member_id: string; team_members: { name?: string } | null }; return { id: item.id as string, expenseId: item.expense_id as string, paidByMemberId: source.team_member_id, paidByMemberName: source.team_members?.name ?? "Unknown", description: item.description as string, currency: item.currency as string, amountMinor: String(item.amount_minor), expenseDate: item.expense_date as string, allocations: ((item.split_expense_allocations ?? []) as unknown as Array<{ team_member_id: string; amount_minor: string; paid_amount_minor?: string; team_members: { name?: string } | null }>).map((part) => ({ teamMemberId: part.team_member_id, teamMemberName: part.team_members?.name ?? "Unknown", amountMinor: String(part.amount_minor), paidAmountMinor: supportsPaidStatus ? String(part.paid_amount_minor ?? 0) : null })) }; });
 }
