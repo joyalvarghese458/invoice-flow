@@ -22,7 +22,7 @@ const InvoiceTrendChart = dynamic(() => import("@/features/reports/components/in
 
 export const metadata: Metadata = { title: "Dashboard" };
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-export default function DashboardPage({ searchParams }: { searchParams: SearchParams }) { return <div className="space-y-7"><PageHeader title="Dashboard" description="Revenue, outstanding balances, and invoice activity without mixing currencies." action={<Button asChild><Link href="/invoices/new"><FilePlus2 />Create invoice</Link></Button>} /><Suspense fallback={<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading dashboard metrics">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-32 animate-pulse rounded-xl bg-muted" />)}</div>}><DashboardContent searchParams={searchParams} /></Suspense></div>; }
+export default function DashboardPage({ searchParams }: { searchParams: SearchParams }) { return <div className="space-y-7"><PageHeader title="Dashboard" description="Revenue, outstanding balances, and invoice activity without mixing currencies." action={<Button asChild><Link href="/invoices/new" prefetch={false}><FilePlus2 />Create invoice</Link></Button>} /><Suspense fallback={<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Loading dashboard metrics">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-32 animate-pulse rounded-xl bg-muted" />)}</div>}><DashboardContent searchParams={searchParams} /></Suspense></div>; }
 
 async function DashboardContent({ searchParams }: { searchParams: SearchParams }) {
   const renderStartedAt = startServerTiming();
