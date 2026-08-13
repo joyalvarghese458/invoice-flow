@@ -1,6 +1,7 @@
 import "server-only";
 import { getAuthenticatedContext } from "@/features/settings/queries";
 import type { DashboardReport, ReportInvoice, ReportParams, ReportTotal } from "./types";
+import { measureServerOperation } from "@/lib/server-logger";
 
 export const REPORT_PAGE_SIZE = 20;
 const reportColumns = "id,invoice_number,status,issue_date,due_date,currency,subtotal_minor,discount_total_minor,tax_total_minor,grand_total_minor,customer_snapshot";
@@ -28,10 +29,10 @@ export async function getInvoiceReport(params: ReportParams) {
   const base = supabase.from("invoices").select(reportColumns, { count: "exact" }).eq("user_id", user.id);
   const fromRow = (params.page - 1) * REPORT_PAGE_SIZE;
   const query = applyReportFilters(base, params);
-  const [{ data, error, count }, totalsResult] = await Promise.all([
+  const [{ data, error, count }, totalsResult] = await measureServerOperation("reports:invoice-list-and-totals", () => Promise.all([
     query.order("issue_date", { ascending: false }).order("invoice_number", { ascending: false }).order("id").range(fromRow, fromRow + REPORT_PAGE_SIZE - 1),
     supabase.rpc("invoice_report_totals", { date_from: params.from, date_to: params.to, status_filter: params.status === "all" ? null : params.status, customer_filter: params.customer, currency_filter: params.currency }),
-  ]);
+  ]));
   if (error || totalsResult.error) throw new Error(`Unable to load invoice report. ${error?.message ?? totalsResult.error?.message}`);
   const invoices: ReportInvoice[] = (data ?? []).map((row) => {
     const snapshot = row.customer_snapshot as { name?: string; companyName?: string | null };

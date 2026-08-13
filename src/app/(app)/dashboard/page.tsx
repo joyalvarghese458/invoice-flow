@@ -15,6 +15,7 @@ import { StatusBreakdown } from "@/features/reports/components/status-breakdown"
 import { RecentInvoices } from "@/features/reports/components/recent-invoices";
 import { TopCustomers } from "@/features/reports/components/top-customers";
 import { getDashboardExpenseSummary } from "@/features/expenses/queries";
+import { measureServerOperation } from "@/lib/server-logger";
 
 const InvoiceTrendChart = dynamic(() => import("@/features/reports/components/invoice-trend-chart").then((module) => module.InvoiceTrendChart), { loading: () => <div className="h-72 animate-pulse rounded-lg bg-muted" role="status"><span className="sr-only">Loading chart</span></div> });
 
@@ -24,7 +25,11 @@ export default function DashboardPage({ searchParams }: { searchParams: SearchPa
 
 async function DashboardContent({ searchParams }: { searchParams: SearchParams }) {
   const dates = normalizeDateRange(await searchParams);
-  const [complete, report, expenses] = await Promise.all([isBusinessProfileComplete(), getDashboardReport(dates.from, dates.to), getDashboardExpenseSummary(dates.from, dates.to)]);
+  const [complete, report, expenses] = await measureServerOperation("dashboard:data", () => Promise.all([
+    measureServerOperation("dashboard:profile-complete", () => isBusinessProfileComplete()),
+    measureServerOperation("dashboard:report", () => getDashboardReport(dates.from, dates.to)),
+    measureServerOperation("dashboard:expenses", () => getDashboardExpenseSummary(dates.from, dates.to)),
+  ]));
   const amounts = (key: "totalInvoicedMinor" | "paidMinor" | "outstandingMinor" | "overdueMinor") => report.currencyTotals.filter((item) => BigInt(item[key]) !== 0n).map((item) => ({ currency: item.currency, minor: item[key] }));
   const dashboardCurrencies = [...new Set([...report.currencyTotals.map((item) => item.currency), ...expenses.totals.map((item) => item.currency)])].sort();
   const netCashFlow = dashboardCurrencies.map((currency) => { const paid = BigInt(report.currencyTotals.find((item) => item.currency === currency)?.paidMinor ?? "0"); const spent = BigInt(expenses.totals.find((item) => item.currency === currency)?.minor ?? "0"); return { currency, minor: (paid - spent).toString() }; }).filter((item) => BigInt(item.minor) !== 0n);

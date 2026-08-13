@@ -1,13 +1,13 @@
-import { createClient } from "@/lib/supabase/server";
+import { getOptionalAuthenticatedContext } from "@/features/settings/queries";
 import { logServerError } from "@/lib/server-logger";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const headers = { "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return new Response("Unauthorized", { status: 401, headers });
+  const context = await getOptionalAuthenticatedContext();
+  if (!context) return new Response("Unauthorized", { status: 401, headers });
+  const { supabase, user } = context;
   const [profile, business, settings, customers, invoices, items] = await Promise.all([
     supabase.from("profiles").select("id,display_name,created_at,updated_at").eq("id", user.id).single(),
     supabase.from("business_profiles").select("id,user_id,business_name,address_line_1,address_line_2,city,state,postal_code,country,phone,email,website,tax_registration_number,bank_details,default_currency,default_tax_rate,default_notes,default_terms,created_at,updated_at").eq("user_id", user.id).single(),

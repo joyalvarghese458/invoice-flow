@@ -1,11 +1,13 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "@/lib/env";
+import { logServerTiming } from "@/lib/server-logger";
 
 const protectedPrefixes = ["/dashboard", "/invoices", "/customers", "/reports", "/expenses", "/settings"];
 const guestRoutes = ["/login", "/register", "/forgot-password"];
 
 export async function updateSession(request: NextRequest) {
+  const authStartedAt = performance.now();
   const { url, publishableKey } = getSupabaseConfig();
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete("x-verified-supabase-user");
@@ -22,6 +24,7 @@ export async function updateSession(request: NextRequest) {
     },
   } });
   const { data, error } = await supabase.auth.getClaims();
+  if (request.nextUrl.pathname === "/dashboard") logServerTiming("dashboard:proxy-auth", authStartedAt);
   const claims = data?.claims;
   const authenticated = Boolean(claims) && !error;
   if (authenticated && claims?.sub) {

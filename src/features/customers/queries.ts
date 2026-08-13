@@ -2,6 +2,7 @@ import "server-only";
 import { getAuthenticatedContext } from "@/features/settings/queries";
 import { customerIdSchema, customerListParamsSchema, type CustomerListParams } from "./schemas";
 import type { Customer, CustomerListItem, CustomerOption } from "./types";
+import { measureServerOperation } from "@/lib/server-logger";
 
 export const CUSTOMER_PAGE_SIZE = 10;
 const listColumns = "id,name,company_name,email,phone,country,is_archived,updated_at";
@@ -22,7 +23,7 @@ export async function getPaginatedCustomers(params: CustomerListParams) {
     if (safe) query = query.or(`name.ilike.%${safe}%,company_name.ilike.%${safe}%,email.ilike.%${safe}%,phone.ilike.%${safe}%`);
   }
   const from = (params.page - 1) * CUSTOMER_PAGE_SIZE;
-  const { data, error, count } = await query.order("updated_at", { ascending: false }).order("id", { ascending: true }).range(from, from + CUSTOMER_PAGE_SIZE - 1);
+  const { data, error, count } = await measureServerOperation("customers:list", () => query.order("updated_at", { ascending: false }).order("id", { ascending: true }).range(from, from + CUSTOMER_PAGE_SIZE - 1));
   if (error) throw new Error(`Unable to load customers. ${error.message}`);
   return { customers: (data ?? []).map((row) => mapList(row)), count: count ?? 0, pageCount: Math.max(1, Math.ceil((count ?? 0) / CUSTOMER_PAGE_SIZE)) };
 }

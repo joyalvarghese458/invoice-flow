@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { getOptionalAuthenticatedContext } from "@/features/settings/queries";
 import { normalizeReportParams } from "@/features/reports/params";
 import { getInvoiceExportRows } from "@/features/reports/queries";
 import { minorUnitsToDecimal } from "@/lib/money";
@@ -12,9 +12,7 @@ function safeCell(value: unknown) {
 }
 
 export async function GET(request: Request) {
-  const supabase = await createClient();
-  const { data: { user }, error: authError } = await supabase.auth.getUser();
-  if (authError || !user) return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "private, no-store" } });
+  if (!await getOptionalAuthenticatedContext()) return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "private, no-store" } });
   const url = new URL(request.url);
   const raw: Record<string, string | undefined> = {};
   url.searchParams.forEach((value, key) => { raw[key] = value; });

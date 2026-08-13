@@ -1,13 +1,13 @@
-import { createClient } from "@/lib/supabase/server";
+import { getOptionalAuthenticatedContext } from "@/features/settings/queries";
 import { logServerError } from "@/lib/server-logger";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const headers = { "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff" };
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return Response.json({ customers: [], invoices: [] }, { status: 401, headers });
+  const context = await getOptionalAuthenticatedContext();
+  if (!context) return Response.json({ customers: [], invoices: [] }, { status: 401, headers });
+  const { supabase, user } = context;
   const raw = new URL(request.url).searchParams.get("q")?.trim() ?? "";
   if (raw.length < 2 || raw.length > 100) return Response.json({ customers: [], invoices: [] }, { headers });
   const query = raw.replace(/[,%()]/g, " ").trim();

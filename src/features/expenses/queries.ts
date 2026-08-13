@@ -1,6 +1,7 @@
 import "server-only";
 import { getAuthenticatedContext } from "@/features/settings/queries";
 import type { Expense, ExpenseParams, SplitExpense, TeamMember } from "./types";
+import { measureServerOperation } from "@/lib/server-logger";
 
 export const EXPENSE_PAGE_SIZE = 10;
 const mapExpense = (row: Record<string, unknown>): Expense => ({ id: row.id as string, teamMemberId: row.team_member_id as string, teamMemberName: ((row.team_members as { name?: string } | null)?.name ?? "Unknown"), description: row.description as string, currency: row.currency as string, amountMinor: String(row.amount_minor), expenseDate: row.expense_date as string, createdAt: row.created_at as string, updatedAt: row.updated_at as string, confirmed: typeof row.confirmed === "boolean" ? row.confirmed : null });
@@ -15,10 +16,10 @@ export async function getExpenses(params: ExpenseParams) {
   if (params.currency) query = query.eq("currency", params.currency); if (params.teamMember) query = query.eq("team_member_id", params.teamMember);
   const safeQuery = params.q.replace(/[,%()]/g, " ").trim() || null;
   const from = (params.page - 1) * EXPENSE_PAGE_SIZE;
-  const [listResult, totalsResult] = await Promise.all([
+  const [listResult, totalsResult] = await measureServerOperation("expenses:list-and-totals", () => Promise.all([
     query.order("expense_date", { ascending: false }).order("id").range(from, from + EXPENSE_PAGE_SIZE - 1),
     supabase.rpc("get_expense_totals", { p_from: params.from, p_to: params.to, p_query: safeQuery, p_currency: params.currency, p_team_member_id: params.teamMember }),
-  ]);
+  ]));
   if (listResult.error) throw new Error(`Unable to load expenses. ${listResult.error.message}`);
   if (totalsResult.error) throw new Error(`Unable to load expense totals. ${totalsResult.error.message}`);
   const count = listResult.count ?? 0;

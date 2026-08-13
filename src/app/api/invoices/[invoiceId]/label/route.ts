@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { getInvoiceAssetUrls, getInvoiceById } from "@/features/invoices/queries";
 import { createInvoicePresentation } from "@/features/invoices/presentation";
 import { AddressLabelPdfDocument } from "@/features/invoices/pdf/address-label-pdf-document";
-import { createClient } from "@/lib/supabase/server";
+import { getOptionalAuthenticatedContext } from "@/features/settings/queries";
 import { logServerError } from "@/lib/server-logger";
 
 export const dynamic = "force-dynamic";
@@ -13,9 +13,7 @@ export const runtime = "nodejs";
 export async function GET(_request: Request, context: RouteContext<"/api/invoices/[invoiceId]/label">) {
   try {
     const { invoiceId } = await context.params;
-    const supabase = await createClient();
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) return Response.json({ message: "Authentication required.", code: "AUTH_REQUIRED" }, { status: 401, headers: { "Cache-Control": "no-store" } });
+    if (!await getOptionalAuthenticatedContext()) return Response.json({ message: "Authentication required.", code: "AUTH_REQUIRED" }, { status: 401, headers: { "Cache-Control": "no-store" } });
     const invoice = await getInvoiceById(invoiceId);
     if (!invoice) return Response.json({ message: "Invoice not found.", code: "INVOICE_NOT_FOUND" }, { status: 404, headers: { "Cache-Control": "no-store" } });
     const assets = await getInvoiceAssetUrls(invoice);

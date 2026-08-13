@@ -13,12 +13,13 @@ import { InvoiceSearch } from "@/features/invoices/components/invoice-search";
 import { InvoicePagination } from "@/features/invoices/components/invoice-pagination";
 import { InvoiceStatusBadge } from "@/features/invoices/components/invoice-status-badge";
 import { InvoiceRowActions } from "@/features/invoices/components/invoice-row-actions";
+import { measureServerOperation } from "@/lib/server-logger";
 
 export const metadata: Metadata = { title: "Invoices" };
 
 export default async function InvoicesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = normalizeInvoiceListParams(await searchParams);
-  const data = await getPaginatedInvoices(params);
+  const data = await measureServerOperation("invoices:list", () => getPaginatedInvoices(params));
   return <div className="space-y-7">
     <PageHeader title="Invoices" description="Create, find, and track every invoice." action={<Button asChild><Link href="/invoices/new"><FilePlus2 />New invoice</Link></Button>} />
     <InvoiceSearch q={params.q} status={params.status} />

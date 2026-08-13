@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { logServerTiming } from "@/lib/server-logger";
 import { createAssetSignedUrl } from "./storage";
 import type { BankDetails, BusinessProfile, InvoiceSettings } from "./types";
 
@@ -19,19 +20,40 @@ function parseBankDetails(value: string | null): BankDetails {
   } catch { return { ...emptyBank, bankName: value }; }
 }
 
-export const getAuthenticatedContext = cache(async function getAuthenticatedContext() {
-  const supabase = await createClient();
-  const verified = (await headers()).get("x-verified-supabase-user");
-  let user: User | null = null;
-  if (verified) {
-    try {
-      const claims = JSON.parse(decodeURIComponent(verified)) as { id?: string; email?: string; user_metadata?: Record<string, unknown> };
-      if (claims.id) user = { id: claims.id, email: claims.email, user_metadata: claims.user_metadata ?? {}, app_metadata: {}, aud: "authenticated", created_at: "" } as User;
-    } catch { /* Ignore malformed internal context and use the authoritative fallback. */ }
+export const getOptionalAuthenticatedContext = cache(async function getOptionalAuthenticatedContext() {
+  const startedAt = performance.now();
+  let source: "proxy-claims" | "get-user" = "proxy-claims";
+  try {
+    const supabase = await createClient();
+    const verified = (await headers()).get("x-verified-supabase-user");
+    let user: User | null = null;
+    if (verified) {
+      try {
+        const claims = JSON.parse(decodeURIComponent(verified)) as { id?: string; email?: string; user_metadata?: Record<string, unknown> };
+        if (claims.id) user = { id: claims.id, email: claims.email, user_metadata: claims.user_metadata ?? {}, app_metadata: {}, aud: "authenticated", created_at: "" } as User;
+      } catch { /* Ignore malformed internal context and use the authoritative fallback. */ }
+    }
+    if (!user) {
+      source = "get-user";
+      ({ data: { user } } = await supabase.auth.getUser());
+    }
+    return user ? { supabase, user } : null;
+  } finally {
+    logServerTiming("auth:context", startedAt, { source });
   }
-  if (!user) ({ data: { user } } = await supabase.auth.getUser());
-  if (!user) redirect("/login");
-  return { supabase, user };
+});
+
+export const getAuthenticatedContext = cache(async function getAuthenticatedContext() {
+  const context = await getOptionalAuthenticatedContext();
+  if (!context) redirect("/login");
+  return context;
+});
+
+export const getProfileDisplayName = cache(async function getProfileDisplayName() {
+  const { supabase, user } = await getAuthenticatedContext();
+  const { data, error } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  if (error) throw new Error(`Unable to load profile display name. ${error.message}`);
+  return data?.display_name?.trim() ?? "";
 });
 
 export async function getBusinessProfile(): Promise<BusinessProfile> {
