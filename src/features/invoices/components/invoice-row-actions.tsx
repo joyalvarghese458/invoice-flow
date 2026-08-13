@@ -18,7 +18,7 @@ export function InvoiceRowActions({ invoiceId, invoiceNumber }: { invoiceId: str
     } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to generate the PDF."); } finally { setBusy(null); }
   }
   return <div className="flex items-center justify-end gap-1" aria-busy={Boolean(busy)}>
-    <Button size="sm" variant="ghost" asChild><Link href={`/invoices/${invoiceId}`}><Eye />View</Link></Button>
+    <Button size="sm" variant="ghost" asChild><Link href={`/invoices/${invoiceId}`} prefetch={false}><Eye />View</Link></Button>
     <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={`More actions for ${invoiceNumber}`}>{busy ? <Loader2 className="animate-spin" /> : <MoreHorizontal />}</Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-52"><DropdownMenuItem disabled={Boolean(busy)} onSelect={() => download("invoice")}><Download />Download Invoice</DropdownMenuItem><DropdownMenuItem disabled={Boolean(busy)} onSelect={() => download("label")}><MapPin />Download Address</DropdownMenuItem></DropdownMenuContent></DropdownMenu>
   </div>;
 }

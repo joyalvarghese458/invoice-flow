@@ -53,3 +53,11 @@ test("registration renders and is opt-in for an isolated auth project", async ({
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText(/Check your email|Dashboard/)).toBeVisible();
 });
+
+test("settings root redirects to business settings", async ({ page }) => {
+  const user = userFromEnv("A"); test.skip(!user, "E2E User A credentials are required");
+  await login(page, user!);
+  await page.goto("/settings");
+  await expect(page).toHaveURL(/\/settings\/business$/);
+  await expect(page.getByRole("heading", { name: "Business settings" })).toBeVisible();
+});

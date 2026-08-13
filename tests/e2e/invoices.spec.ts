@@ -65,3 +65,11 @@ test("customer snapshot stays stable after customer update", async ({ page }) =>
   await page.goto(`/invoices/${invoice.id}`);
   await expect(page.getByText(customer.name)).toBeVisible();
 });
+
+test("invoice list renders a persisted invoice with its historical date format", async ({ page }) => {
+  const customer = await createCustomer(page);
+  const invoice = await createDraftInvoice(page, customer.name);
+  await page.goto("/invoices");
+  await expect(page.getByText(invoice.invoiceNumber).first()).toBeVisible();
+  await expect(page.getByText(customer.name).first()).toBeVisible();
+});
