@@ -5,6 +5,7 @@ import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { logServerTiming } from "@/lib/server-logger";
+import { getDashboardDiagnostics } from "@/lib/dashboard-diagnostics";
 import { createAssetSignedUrl } from "./storage";
 import type { BankDetails, BusinessProfile, InvoiceSettings } from "./types";
 
@@ -39,7 +40,8 @@ export const getOptionalAuthenticatedContext = cache(async function getOptionalA
     }
     return user ? { supabase, user } : null;
   } finally {
-    logServerTiming("auth:context", startedAt, { source });
+    const diagnostics = await getDashboardDiagnostics();
+    logServerTiming(diagnostics ? "dashboard:auth-context" : "auth:context", startedAt, diagnostics ? { ...diagnostics, source } : { source });
   }
 });
 
