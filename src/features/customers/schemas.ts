@@ -26,6 +26,7 @@ export const customerListParamsSchema = z.object({
   q: z.string().trim().max(100).catch(""),
   status: z.enum(["active", "archived", "all"]).catch("active"),
   page: z.coerce.number().int().positive().catch(1),
+  pageSize: z.coerce.number().pipe(z.union([z.literal(10), z.literal(20), z.literal(50), z.literal(100)])).catch(10),
 });
 
 export type CustomerInput = z.input<typeof customerSchema>;
