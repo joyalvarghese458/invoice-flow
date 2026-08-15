@@ -26,6 +26,7 @@ import type { Expense, ExpenseParams, SplitExpense, TeamMember } from "../types"
 import { ExpenseForm } from "./expense-form";
 import { SplitExpenseForm } from "./split-expense-form";
 import { ExpenseEditorDialog } from "./expense-editor-dialog";
+import { TeamMemberFilter } from "./team-member-filter";
 
 export function ExpensesScreen({ data, splitExpenses, settlementSplits, splittableExpenses, members, currencies, params, defaultCurrency, totals }: { data: { expenses: Expense[]; count: number; pageCount: number; totals: Array<{ currency: string; minor: string }> }; splitExpenses: { expenses: SplitExpense[]; count: number; pageCount: number }; settlementSplits: SplitExpense[]; splittableExpenses: Expense[]; members: TeamMember[]; currencies: string[]; params: ExpenseParams; defaultCurrency: string; totals: React.ReactNode }) {
   const [selected, setSelected] = useState<Expense | null | undefined>(undefined); const [splitMode, setSplitMode] = useState(false); const router = useRouter(); const open = selected !== undefined;
@@ -51,7 +52,7 @@ function ExpenseFilters({ params, members, currencies }: { params: ExpenseParams
 </label><label className={`${field} xl:col-span-2`}><span>Currency</span>
 <Select name="currency" defaultValue={params.currency ?? "all"}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All currencies</SelectItem>{currencies.map((currency) => <SelectItem key={currency} value={currency}>{currency}</SelectItem>)}</SelectContent></Select>
 </label><label className={`${field} xl:col-span-3`}><span>Team member</span>
-<Select name="teamMember" defaultValue={params.teamMember ?? "all"}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All team members</SelectItem>{members.map((member) => <SelectItem key={member.id} value={member.id}>{member.name}</SelectItem>)}</SelectContent></Select>
+<TeamMemberFilter members={members} defaultValue={params.teamMember ?? "all"} />
 </label><label className={`${field} xl:col-span-3`}><span>Date range</span>
 <Select name="range" defaultValue={params.range}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="this-month">This month</SelectItem><SelectItem value="last-month">Last month</SelectItem><SelectItem value="last-3-months">Last 3 months</SelectItem><SelectItem value="last-6-months">Last 6 months</SelectItem><SelectItem value="this-year">This year</SelectItem><SelectItem value="custom">Custom range</SelectItem></SelectContent></Select>
 </label></div><div className="flex flex-col gap-4 border-t pt-4 lg:flex-row lg:items-end lg:justify-between"><div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:w-[28rem]"><label className={field}><span className="flex items-center gap-1.5"><CalendarDays className="size-3.5 text-muted-foreground" />From</span>
