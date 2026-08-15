@@ -15,6 +15,6 @@ export type DashboardReport = {
   customerCounts: { total: number; active: number };
 };
 export type ReportStatus = InvoiceStatus | "all";
-export type ReportParams = ReportingDateRange & { status: ReportStatus; customer: string | null; currency: string | null; page: number };
+export type ReportParams = ReportingDateRange & { status: ReportStatus; customer: string | null; currency: string | null; page: number; pageSize: number };
 export type ReportInvoice = { id: string; invoiceNumber: string; customerName: string; status: InvoiceStatus; issueDate: string; dueDate: string; currency: string; subtotalMinor: string; discountMinor: string; taxMinor: string; grandTotalMinor: string };
 export type ReportTotal = { currency: string; subtotalMinor: string; discountMinor: string; taxMinor: string; grandTotalMinor: string; invoiceCount: number };

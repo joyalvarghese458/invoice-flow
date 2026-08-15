@@ -6,7 +6,6 @@ import type { BusinessSnapshot, CustomerSnapshot, Invoice, InvoiceItem, InvoiceS
 import { getActiveCustomerOptions } from "@/features/customers/queries";
 import { logServerError } from "@/lib/server-logger";
 
-export const INVOICE_PAGE_SIZE = 10;
 const columns = "id,customer_id,invoice_number,status,issue_date,due_date,currency,subtotal_minor,discount_total_minor,tax_total_minor,grand_total_minor,notes,terms,customer_snapshot,business_snapshot,template_snapshot,sent_at,paid_at,cancelled_at,created_at,updated_at";
 const listColumns = "id,customer_id,invoice_number,status,issue_date,due_date,currency,subtotal_minor,discount_total_minor,tax_total_minor,grand_total_minor,customer_snapshot,template_snapshot,sent_at,paid_at,cancelled_at,created_at,updated_at";
 const itemColumns = "id,position,description,quantity,unit_price_minor,tax_rate,discount_type,discount_value,subtotal_minor,discount_total_minor,tax_total_minor,line_total_minor";
@@ -20,17 +19,17 @@ function mapTemplateSnapshot(value: unknown, invoiceId: string, currency: string
 }
 const mapInvoice = (r: Record<string, unknown>, items: InvoiceItem[] = []): Invoice => ({ id: r.id as string, customerId: r.customer_id as string | null, invoiceNumber: r.invoice_number as string, status: r.status as InvoiceStatus, issueDate: r.issue_date as string, dueDate: r.due_date as string, currency: r.currency as string, subtotalMinor: big(r.subtotal_minor), discountTotalMinor: big(r.discount_total_minor), taxTotalMinor: big(r.tax_total_minor), grandTotalMinor: big(r.grand_total_minor), notes: r.notes as string | null, terms: r.terms as string | null, customerSnapshot: r.customer_snapshot as CustomerSnapshot, businessSnapshot: r.business_snapshot as BusinessSnapshot, templateSnapshot: mapTemplateSnapshot(r.template_snapshot, r.id as string, r.currency as string), sentAt: r.sent_at as string | null, paidAt: r.paid_at as string | null, cancelledAt: r.cancelled_at as string | null, createdAt: r.created_at as string, updatedAt: r.updated_at as string, items });
 
-export function normalizeInvoiceListParams(input: Record<string, string | string[] | undefined>) { return invoiceListParamsSchema.parse({ q: Array.isArray(input.q) ? input.q[0] : input.q ?? "", status: Array.isArray(input.status) ? input.status[0] : input.status ?? "all", page: Array.isArray(input.page) ? input.page[0] : input.page ?? "1" }); }
+export function normalizeInvoiceListParams(input: Record<string, string | string[] | undefined>) { return invoiceListParamsSchema.parse({ q: Array.isArray(input.q) ? input.q[0] : input.q ?? "", status: Array.isArray(input.status) ? input.status[0] : input.status ?? "all", page: Array.isArray(input.page) ? input.page[0] : input.page ?? "1", pageSize: Array.isArray(input.pageSize) ? input.pageSize[0] : input.pageSize ?? "10" }); }
 export async function getPaginatedInvoices(params: ReturnType<typeof normalizeInvoiceListParams>) {
   const { supabase, user } = await getAuthenticatedContext();
   let query = supabase.from("invoices").select(listColumns, { count: "exact" }).eq("user_id", user.id);
   if (params.status !== "all" && params.status !== "overdue") query = query.eq("status", params.status);
   if (params.status === "overdue") query = query.eq("status", "sent").lt("due_date", new Date().toISOString().slice(0, 10));
   if (params.q) { const safe = params.q.replace(/[,%()]/g, " ").trim(); if (safe) query = query.or(`invoice_number.ilike.%${safe}%,customer_snapshot->>name.ilike.%${safe}%,customer_snapshot->>companyName.ilike.%${safe}%`); }
-  const from = (params.page - 1) * INVOICE_PAGE_SIZE;
-  const { data, error, count } = await query.order("updated_at", { ascending: false }).order("id").range(from, from + INVOICE_PAGE_SIZE - 1);
+  const from = (params.page - 1) * params.pageSize;
+  const { data, error, count } = await query.order("updated_at", { ascending: false }).order("id", { ascending: true }).range(from, from + params.pageSize - 1);
   if (error) throw new Error(`Unable to load invoices. ${error.message}`);
-  return { invoices: (data ?? []).map((r) => mapInvoice(r)), count: count ?? 0, pageCount: Math.max(1, Math.ceil((count ?? 0) / INVOICE_PAGE_SIZE)) };
+  return { invoices: (data ?? []).map((r) => mapInvoice(r)), count: count ?? 0, pageCount: Math.max(1, Math.ceil((count ?? 0) / params.pageSize)) };
 }
 export async function getInvoiceById(id: string) {
   if (!invoiceIdSchema.safeParse(id).success) return null;

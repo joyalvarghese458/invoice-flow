@@ -35,7 +35,8 @@ export function normalizeReportParams(input: Record<string, string | string[] | 
   const rawCurrency = first(input.currency)?.toUpperCase();
   const currency = rawCurrency && /^[A-Z]{3}$/.test(rawCurrency) ? rawCurrency : null;
   const page = z.coerce.number().int().positive().catch(1).parse(first(input.page));
-  return { ...dates, status, customer, currency, page };
+  const pageSize = z.coerce.number().pipe(z.union([z.literal(10), z.literal(20), z.literal(50), z.literal(100)])).catch(10).parse(first(input.pageSize));
+  return { ...dates, status, customer, currency, page, pageSize };
 }
 
 export function reportSearchParams(params: ReportParams, overrides: Partial<Record<keyof ReportParams, string | number | null>> = {}) {
@@ -45,5 +46,6 @@ export function reportSearchParams(params: ReportParams, overrides: Partial<Reco
   if (values.customer) search.set("customer", String(values.customer));
   if (values.currency) search.set("currency", String(values.currency));
   if (Number(values.page) > 1) search.set("page", String(values.page));
+  if (Number(values.pageSize) !== 10) search.set("pageSize", String(values.pageSize));
   return search;
 }

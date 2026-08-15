@@ -30,6 +30,6 @@ export const invoiceSchema = z.object({
 });
 
 export const invoiceIdSchema = z.string().uuid();
-export const invoiceListParamsSchema = z.object({ q: z.string().trim().max(100).catch(""), status: z.enum(["all", "draft", "sent", "paid", "overdue", "cancelled"]).catch("all"), page: z.coerce.number().int().positive().catch(1) });
+export const invoiceListParamsSchema = z.object({ q: z.string().trim().max(100).catch(""), status: z.enum(["all", "draft", "sent", "paid", "overdue", "cancelled"]).catch("all"), page: z.coerce.number().int().positive().catch(1), pageSize: z.coerce.number().pipe(z.union([z.literal(10), z.literal(20), z.literal(50), z.literal(100)])).catch(10) });
 export type InvoiceFormValues = z.input<typeof invoiceSchema>;
 export type ValidInvoiceValues = z.output<typeof invoiceSchema>;
